@@ -1,0 +1,74 @@
+{
+  "entities": {
+    "GameSave": {
+      "title": "Lofi's Summit Game Save",
+      "description": "Atomic per-player save snapshot storing habits, dailies, to-dos, rewards, RPG stats, pets, mounts, gear, quests, bounties, and check-in progress.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID owning this save (must match request.auth.uid and document ID).",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "heroName": {
+          "type": "string",
+          "description": "Display name of the active hero (e.g. Lofi).",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "heroLevel": {
+          "type": "integer",
+          "description": "Current RPG level (>= 1).",
+          "minimum": 1,
+          "maximum": 999
+        },
+        "altitudeMeters": {
+          "type": "integer",
+          "description": "Current summit climb altitude in meters (0 to 10000; default gameplay range 1200 to 4600).",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "totalCompleted": {
+          "type": "integer",
+          "description": "Total completed tasks logged in this save.",
+          "minimum": 0,
+          "maximum": 10000000
+        },
+        "schemaVersion": {
+          "type": "integer",
+          "description": "Save payload schema version.",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "stateJson": {
+          "type": "string",
+          "description": "Serialized JSON string of the full Lofi's Summit state object.",
+          "minLength": 2,
+          "maxLength": 250000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp (request.time) when the save was last written."
+        }
+      },
+      "required": [
+        "ownerId",
+        "heroName",
+        "heroLevel",
+        "altitudeMeters",
+        "totalCompleted",
+        "schemaVersion",
+        "stateJson",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/saves/{ownerId}": {
+      "schema": "GameSave",
+      "description": "Private per-player game save document. Read/write restricted strictly to the authenticated owner matching ownerId."
+    }
+  }
+}

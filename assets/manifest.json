@@ -1,0 +1,397 @@
+[
+ {
+  "id": "lofi-walk",
+  "file": "assets/lofi-walk.png",
+  "w": 64,
+  "h": 64,
+  "frames": 6,
+  "category": "hero",
+  "suggestedName": "Lofi",
+  "source": "user"
+ },
+ {
+  "id": "sword-iron",
+  "file": "assets/items/sword-iron.png",
+  "w": 16,
+  "h": 16,
+  "category": "gear",
+  "suggestedName": "Icicle Blade",
+  "source": "db32-items",
+  "slot": "weapon"
+ },
+ {
+  "id": "axe-steel",
+  "file": "assets/items/axe-steel.png",
+  "w": 16,
+  "h": 16,
+  "category": "gear",
+  "suggestedName": "Pinecutter",
+  "source": "db32-items",
+  "slot": "weapon"
+ },
+ {
+  "id": "pickaxe-steel",
+  "file": "assets/items/pickaxe-steel.png",
+  "w": 16,
+  "h": 16,
+  "category": "gear",
+  "suggestedName": "Ledgebiter",
+  "source": "db32-items",
+  "slot": "weapon"
+ },
+ {
+  "id": "lance-silver",
+  "file": "assets/items/lance-silver.png",
+  "w": 16,
+  "h": 16,
+  "category": "gear",
+  "suggestedName": "Longfrost Pike",
+  "source": "db32-items",
+  "slot": "weapon"
+ },
+ {
+  "id": "bow",
+  "file": "assets/items/bow.png",
+  "w": 16,
+  "h": 16,
+  "category": "gear",
+  "suggestedName": "Windstring",
+  "source": "db32-items",
+  "slot": "weapon"
+ },
+ {
+  "id": "stave1",
+  "file": "assets/items/stave1.png",
+  "w": 16,
+  "h": 16,
+  "category": "gear",
+  "suggestedName": "Emberwatch Staff",
+  "source": "db32-items",
+  "slot": "weapon"
+ },
+ {
+  "id": "armor-helmet-iron",
+  "file": "assets/items/armor-helmet-iron.png",
+  "w": 16,
+  "h": 16,
+  "category": "gear",
+  "suggestedName": "Trailguard Helm",
+  "source": "db32-items",
+  "slot": "head"
+ },
+ {
+  "id": "armor-helmet-silver-horns",
+  "file": "assets/items/armor-helmet-silver-horns.png",
+  "w": 16,
+  "h": 16,
+  "category": "gear",
+  "suggestedName": "Ramcrest Helm",
+  "source": "db32-items",
+  "slot": "head"
+ },
+ {
+  "id": "armor-helmet-gold",
+  "file": "assets/items/armor-helmet-gold.png",
+  "w": 16,
+  "h": 16,
+  "category": "gear",
+  "suggestedName": "Dawnlit Helm",
+  "source": "db32-items",
+  "slot": "head"
+ },
+ {
+  "id": "armor-chest-iron",
+  "file": "assets/items/armor-chest-iron.png",
+  "w": 16,
+  "h": 16,
+  "category": "gear",
+  "suggestedName": "Trailguard Mail",
+  "source": "db32-items",
+  "slot": "body"
+ },
+ {
+  "id": "armor-chest-steel",
+  "file": "assets/items/armor-chest-steel.png",
+  "w": 16,
+  "h": 16,
+  "category": "gear",
+  "suggestedName": "Coldforge Plate",
+  "source": "db32-items",
+  "slot": "body"
+ },
+ {
+  "id": "armor-chest-gold",
+  "file": "assets/items/armor-chest-gold.png",
+  "w": 16,
+  "h": 16,
+  "category": "gear",
+  "suggestedName": "Dawnlit Plate",
+  "source": "db32-items",
+  "slot": "body"
+ },
+ {
+  "id": "item-ring-silver-gem-blue",
+  "file": "assets/items/item-ring-silver-gem-blue.png",
+  "w": 16,
+  "h": 16,
+  "category": "gear",
+  "suggestedName": "Stillwater Ring",
+  "source": "db32-items",
+  "slot": "charm"
+ },
+ {
+  "id": "item-pearl-necklace",
+  "file": "assets/items/item-pearl-necklace.png",
+  "w": 16,
+  "h": 16,
+  "category": "gear",
+  "suggestedName": "Snowbead Strand",
+  "source": "db32-items",
+  "slot": "charm"
+ },
+ {
+  "id": "item-compass",
+  "file": "assets/items/item-compass.png",
+  "w": 16,
+  "h": 16,
+  "category": "gear",
+  "suggestedName": "Truepath Compass",
+  "source": "db32-items",
+  "slot": "charm"
+ },
+ {
+  "id": "item-feather",
+  "file": "assets/items/item-feather.png",
+  "w": 16,
+  "h": 16,
+  "category": "gear",
+  "suggestedName": "Updraft Feather",
+  "source": "db32-items",
+  "slot": "charm"
+ },
+ {
+  "id": "potion-red",
+  "file": "assets/items/potion-red.png",
+  "w": 16,
+  "h": 16,
+  "category": "item",
+  "suggestedName": "Hearthwarm Tonic",
+  "source": "db32-items"
+ },
+ {
+  "id": "potion-lightblue",
+  "file": "assets/items/potion-lightblue.png",
+  "w": 16,
+  "h": 16,
+  "category": "item",
+  "suggestedName": "Clearhead Tonic",
+  "source": "db32-items"
+ },
+ {
+  "id": "potion-purple",
+  "file": "assets/items/potion-purple.png",
+  "w": 16,
+  "h": 16,
+  "category": "item",
+  "suggestedName": "Aurora Draught",
+  "source": "db32-items"
+ },
+ {
+  "id": "food-bread",
+  "file": "assets/items/food-bread.png",
+  "w": 16,
+  "h": 16,
+  "category": "item",
+  "suggestedName": "Camp Loaf",
+  "source": "db32-items"
+ },
+ {
+  "id": "food-apple",
+  "file": "assets/items/food-apple.png",
+  "w": 16,
+  "h": 16,
+  "category": "item",
+  "suggestedName": "Frost Apple",
+  "source": "db32-items"
+ },
+ {
+  "id": "food-cheese",
+  "file": "assets/items/food-cheese.png",
+  "w": 16,
+  "h": 16,
+  "category": "item",
+  "suggestedName": "Hut Cheese",
+  "source": "db32-items"
+ },
+ {
+  "id": "food-drumstick-cooked",
+  "file": "assets/items/food-drumstick-cooked.png",
+  "w": 16,
+  "h": 16,
+  "category": "item",
+  "suggestedName": "Campfire Roast",
+  "source": "db32-items"
+ },
+ {
+  "id": "item-fish",
+  "file": "assets/items/item-fish.png",
+  "w": 16,
+  "h": 16,
+  "category": "item",
+  "suggestedName": "Icehole Fish",
+  "source": "db32-items"
+ },
+ {
+  "id": "item-gem-sapphire",
+  "file": "assets/items/item-gem-sapphire.png",
+  "w": 16,
+  "h": 16,
+  "category": "item",
+  "suggestedName": "Glacier Gem",
+  "source": "db32-items"
+ },
+ {
+  "id": "item-torch",
+  "file": "assets/items/item-torch.png",
+  "w": 16,
+  "h": 16,
+  "category": "item",
+  "suggestedName": "Night Torch",
+  "source": "db32-items"
+ },
+ {
+  "id": "item-paper-map",
+  "file": "assets/items/item-paper-map.png",
+  "w": 16,
+  "h": 16,
+  "category": "item",
+  "suggestedName": "Climber's Map",
+  "source": "db32-items"
+ },
+ {
+  "id": "monster-cairn",
+  "file": "assets/creatures/monster-cairn.png",
+  "w": 32,
+  "h": 32,
+  "category": "monster",
+  "suggestedName": "Cairnling",
+  "source": "creatures-3"
+ },
+ {
+  "id": "monster-boulder",
+  "file": "assets/creatures/monster-boulder.png",
+  "w": 32,
+  "h": 32,
+  "category": "monster",
+  "suggestedName": "Slumberstone",
+  "source": "creatures-3"
+ },
+ {
+  "id": "monster-icehorn",
+  "file": "assets/creatures/monster-icehorn.png",
+  "w": 32,
+  "h": 32,
+  "category": "monster",
+  "suggestedName": "Icehorn",
+  "source": "creatures-3"
+ },
+ {
+  "id": "monster-nightfang",
+  "file": "assets/creatures/monster-nightfang.png",
+  "w": 32,
+  "h": 32,
+  "category": "monster",
+  "suggestedName": "Duskpaw",
+  "source": "creatures-3"
+ },
+ {
+  "id": "monster-arch",
+  "file": "assets/creatures/monster-arch.png",
+  "w": 32,
+  "h": 32,
+  "category": "monster",
+  "suggestedName": "Old Archback",
+  "source": "creatures-3"
+ },
+ {
+  "id": "monster-greycap",
+  "file": "assets/creatures/monster-greycap.png",
+  "w": 32,
+  "h": 32,
+  "category": "monster",
+  "suggestedName": "Greycap Lurker",
+  "source": "creatures-3"
+ },
+ {
+  "id": "monster-warden",
+  "file": "assets/creatures/monster-warden.png",
+  "w": 32,
+  "h": 32,
+  "category": "monster",
+  "suggestedName": "Glacier Warden",
+  "source": "creatures-3"
+ },
+ {
+  "id": "monster-iceblob",
+  "file": "assets/creatures/monster-iceblob.png",
+  "w": 32,
+  "h": 32,
+  "category": "monster",
+  "suggestedName": "Humming Floe",
+  "source": "creatures-3"
+ },
+ {
+  "id": "pet-fawn",
+  "file": "assets/creatures/pet-fawn.png",
+  "w": 32,
+  "h": 32,
+  "category": "pet",
+  "suggestedName": "Bramble",
+  "source": "creatures-3"
+ },
+ {
+  "id": "pet-cat",
+  "file": "assets/creatures/pet-cat.png",
+  "w": 32,
+  "h": 32,
+  "category": "pet",
+  "suggestedName": "Cinder",
+  "source": "creatures-3"
+ },
+ {
+  "id": "pet-sprite",
+  "file": "assets/creatures/pet-sprite.png",
+  "w": 32,
+  "h": 32,
+  "category": "pet",
+  "suggestedName": "Moss",
+  "source": "creatures-3"
+ },
+ {
+  "id": "pet-violetcap",
+  "file": "assets/creatures/pet-violetcap.png",
+  "w": 32,
+  "h": 32,
+  "category": "pet",
+  "suggestedName": "Plum",
+  "source": "creatures-3"
+ },
+ {
+  "id": "pet-redcap",
+  "file": "assets/creatures/pet-redcap.png",
+  "w": 32,
+  "h": 32,
+  "category": "pet",
+  "suggestedName": "Button",
+  "source": "creatures-3"
+ },
+ {
+  "id": "pet-bird",
+  "file": "assets/creatures/pet-bird.png",
+  "w": 32,
+  "h": 32,
+  "category": "pet",
+  "suggestedName": "Stilts",
+  "source": "creatures-3"
+ }
+]

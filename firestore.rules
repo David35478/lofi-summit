@@ -1,0 +1,111 @@
+rules_version = '2';
+
+// Assumed Data Model:
+//   Collection /saves/{ownerId} (doc ID == Firebase Auth UID, max 128 chars, ^[a-zA-Z0-9_-]+$)
+//     - ownerId: string (required, immutable, == request.auth.uid, size 1..128)
+//     - heroName: string (required, size 1..60)
+//     - heroLevel: int (required, 1..999)
+//     - altitudeMeters: int (required, 0..10000)
+//     - totalCompleted: int (required, >= 0)
+//     - schemaVersion: int (required, 1..100)
+//     - stateJson: string (required, size 2..250000)
+//     - updatedAt: timestamp (required, == request.time on create & update)
+//
+// Access Matrix:
+//   Collection /saves/{ownerId}:
+//     - get: authenticated owner only (request.auth.uid == ownerId)
+//     - list: denied (no user enumeration)
+//     - create: authenticated owner only, valid schema, ownerId == request.auth.uid == ownerId path, updatedAt == request.time
+//     - update: authenticated owner only, valid schema, immutable ownerId, updatedAt == request.time
+//     - delete: authenticated owner only
+//   All other paths: denied by default.
+//
+// Prototype Firestore Security Rules for Lofi's Summit (project: lofi-2dc48).
+// Review and verify before broadly sharing your app.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(ownerId) {
+      return isAuthenticated() && request.auth.uid == ownerId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidSave(data, ownerId) {
+      return hasRequiredFields([
+          'ownerId',
+          'heroName',
+          'heroLevel',
+          'altitudeMeters',
+          'totalCompleted',
+          'schemaVersion',
+          'stateJson',
+          'updatedAt'
+        ])
+        && hasOnlyAllowedFields([
+          'ownerId',
+          'heroName',
+          'heroLevel',
+          'altitudeMeters',
+          'totalCompleted',
+          'schemaVersion',
+          'stateJson',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == ownerId
+        && data.ownerId == request.auth.uid
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_-]+$')
+        && data.heroName is string
+        && data.heroName.size() >= 1
+        && data.heroName.size() <= 60
+        && data.heroLevel is int
+        && data.heroLevel >= 1
+        && data.heroLevel <= 999
+        && data.altitudeMeters is int
+        && data.altitudeMeters >= 0
+        && data.altitudeMeters <= 10000
+        && data.totalCompleted is int
+        && data.totalCompleted >= 0
+        && data.totalCompleted <= 10000000
+        && data.schemaVersion is int
+        && data.schemaVersion >= 1
+        && data.schemaVersion <= 100
+        && data.stateJson is string
+        && data.stateJson.size() >= 2
+        && data.stateJson.size() <= 250000
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    match /saves/{ownerId} {
+      allow get, delete: if isOwner(ownerId);
+      allow list: if false;
+      allow create: if isOwner(ownerId) && isValidSave(request.resource.data, ownerId);
+      allow update: if isOwner(ownerId)
+        && isValidSave(request.resource.data, ownerId)
+        && areImmutableFieldsUnchanged(['ownerId']);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

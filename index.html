@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" data-theme="night">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lofi's Summit — Gamified Habit &amp; RPG Task Tracker</title>
+  <meta name="description" content="Turn your Habits, Dailies, and To-Dos into a cozy alpine pixel-art RPG adventure starring Lofi. Battle quest bosses, collect gear, hatch pets, raise mounts, and climb to the Aurora Summit." />
+  <link rel="icon" type="image/png" href="assets/ui/star-xp.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="src/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header id="topbar" class="topbar" aria-label="Primary navigation"></header>
+    <section id="hero-stage" class="hero-stage" aria-label="Hero status and battle stage"></section>
+    <main id="main-view" class="main-view" aria-live="polite"></main>
+  </div>
+
+  <div id="modal-root" class="modal-root hidden" role="dialog" aria-modal="true"></div>
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

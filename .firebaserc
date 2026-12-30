@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "lofi-2dc48",
+    "production": "lofi-2dc48"
+  }
+}
