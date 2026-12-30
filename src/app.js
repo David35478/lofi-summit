@@ -1,4 +1,4 @@
-// Lofi's Summit — Complete Habitica-inspired RPG Habit Tracker UI
+// Lofi's Summit — Cozy Alpine Pixel-Art RPG Habit Tracker UI
 import {
   DIFFICULTIES,
   REGIONS,
@@ -86,6 +86,27 @@ let focusRemaining = 15 * 60;
 let focusRunning = false;
 let focusInterval = null;
 let remoteUpdatePending = false;
+const INTRO_SEEN_KEY = 'lofi_summit_intro_seen_v1';
+
+function formatCloudError(raw) {
+  if (!raw) return '';
+  try {
+    const parsed = typeof raw === 'string' && raw.trim().startsWith('{') ? JSON.parse(raw) : null;
+    if (parsed?.error) {
+      const msg = String(parsed.error);
+      if (/permission/i.test(msg)) return 'Could not access your cloud save. Please sign in again.';
+      if (/offline|network|unavailable/i.test(msg)) return 'Network issue — your progress is safely saved on this device.';
+      return 'Could not sync right now. Please try again in a moment.';
+    }
+  } catch {
+    // ignore parse issues
+  }
+  const text = String(raw).trim();
+  if (/firebase|firestore|googleapis|lofi-/i.test(text)) {
+    return 'Cloud save encountered an issue. Your progress is safely stored on this device.';
+  }
+  return text;
+}
 
 function esc(str) {
   return String(str ?? '')
@@ -272,13 +293,14 @@ function renderTopbar() {
       <button class="btn btn-sm ${state.hero.inn ? 'btn-inn-active' : ''}" id="btn-toggle-inn" title="Pause Damage (Rest in the Inn)">
         <img class="px" src="assets/ui/shield-inn.png" width="15" height="15" alt=""> ${state.hero.inn ? 'In Inn' : 'Inn'}
       </button>
-      <button class="btn btn-sm btn-amber" id="btn-run-cron" title="Trigger Next Day (Habitica Cron)">Next Day</button>
+      <button class="btn btn-sm btn-amber" id="btn-run-cron" title="Trigger New Day Reset">Next Day</button>
       ${(() => {
         const fb = firebaseCloud.getSnapshot();
         const dot = fb.user && remoteUpdatePending ? ' •' : '';
         const label = fb.user ? `☁ ${esc((fb.user.email || 'Account').split('@')[0].slice(0, 10))}${dot}` : '☁ Sign In';
-        return `<button class="btn btn-sm ${fb.user ? 'btn-sage' : ''}" id="btn-open-auth" title="${fb.user ? `Signed in as ${esc(fb.user.email || fb.user.uid)}${remoteUpdatePending ? ' (New cloud save available)' : ''}` : 'Sign in with Email/Password to sync saves to Firestore'}">${label}</button>`;
+        return `<button class="btn btn-sm ${fb.user ? 'btn-sage' : ''}" id="btn-open-auth" title="${fb.user ? `Signed in as ${esc(fb.user.email || 'Account')}${remoteUpdatePending ? ' (New cloud save available)' : ''}` : 'Sign in with email and password to sync your save online'}">${label}</button>`;
       })()}
+      <button class="btn btn-sm btn-icon" id="btn-open-guide" title="Game Guide &amp; How to Play" aria-label="Game Guide">?</button>
       <button class="btn btn-sm btn-icon" id="btn-theme" title="Toggle Night / Day Camp theme">
         ${state.settings.theme === 'day' ? '🌙' : '☀️'}
       </button>
@@ -1376,11 +1398,18 @@ function renderSettingsView() {
           <div class="shop-mini-card">
             <div class="shop-mini-info">
               <div class="shop-mini-name">Custom Day Start Hour</div>
-              <div class="shop-mini-desc">When Habitica Cron begins a new day (0 = midnight).</div>
+              <div class="shop-mini-desc">When a new day begins (0 = midnight).</div>
             </div>
             <select id="set-daystart" class="select-input">
               ${[0,1,2,3,4,5,6].map((h) => `<option value="${h}" ${(state.dayStartHour || 0) === h ? 'selected' : ''}>${String(h).padStart(2,'0')}:00</option>`).join('')}
             </select>
+          </div>
+          <div class="shop-mini-card">
+            <div class="shop-mini-info">
+              <div class="shop-mini-name">Game Guide &amp; Mechanics</div>
+              <div class="shop-mini-desc">Reopen the welcome overview, goal, and how-to-play guide anytime.</div>
+            </div>
+            <button class="btn btn-sm" id="btn-open-guide-settings">Open Guide</button>
           </div>
           <div class="shop-mini-card">
             <div class="shop-mini-info">
@@ -1416,47 +1445,45 @@ function renderSettingsView() {
     ${(() => {
       const fb = firebaseCloud.getSnapshot();
       const statusLabel = {
-        disconnected: fb.user ? 'Signed In' : 'Signed Out (Local)',
+        disconnected: fb.user ? 'Signed In' : 'Local Only',
         connecting: 'Connecting...',
         ready: 'Synced / Ready',
         syncing: 'Syncing...',
-        error: 'Attention Needed',
-      }[fb.status] || 'Signed Out';
+        error: 'Sync Issue',
+      }[fb.status] || 'Local Only';
       const statusColor = fb.status === 'ready' ? 'var(--sage)' : fb.status === 'error' ? 'var(--hp)' : fb.status === 'syncing' || fb.status === 'connecting' ? 'var(--hearth)' : 'var(--text-muted)';
-      const cfgPreview = firebaseCloud.config ? JSON.stringify(firebaseCloud.config, null, 2) : '';
+      const errText = formatCloudError(fb.lastAuthError || fb.lastError);
       return `
-        <div class="panel" id="firebase-panel">
+        <div class="panel" id="cloud-sync-panel">
           <div class="panel-head">
             <div>
-              <h2 class="panel-title">🔥 Firebase Auth &amp; Firestore Sync</h2>
-              <p class="panel-sub">Connected to project <strong>${esc(fb.projectId || 'lofi-2dc48')}</strong> (app <code>${esc(fb.appId || '')}</code>) · private per-user saves at <code>/saves/{uid}</code>.</p>
+              <h2 class="panel-title">☁ Cloud Save &amp; Account Sync</h2>
+              <p class="panel-sub">Back up your habits, pets, gear, and summit progress so you can keep playing on any device.</p>
             </div>
             <span class="stat-chip" style="color:${statusColor}; border:1px solid ${statusColor};">${esc(statusLabel)}</span>
           </div>
 
-          ${(fb.lastAuthError || fb.lastError) ? `
+          ${errText ? `
             <div role="alert" style="background:rgba(224,94,94,0.14); border:1.5px solid var(--hp); border-radius:6px; padding:8px 10px; font-size:11.5px; margin-bottom:10px; word-break:break-word;">
-              <strong>Firebase Notice:</strong> ${esc(fb.lastAuthError || fb.lastError)}
+              <strong>Cloud Notice:</strong> ${esc(errText)}
             </div>
           ` : ''}
 
           <div class="kpi-strip" style="margin-bottom:12px;">
-            <div class="kpi-box"><div class="kpi-lbl">Project</div><div style="font-weight:800; font-size:12px;">${esc(fb.projectId)}</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">Database</div><div style="font-weight:800; font-size:12px;">${esc(fb.databaseId)}</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">Account</div><div style="font-weight:800; font-size:12px;">${fb.user ? esc(fb.user.email || fb.user.uid.slice(0, 10)) : 'Signed out'}</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Mode</div><div style="font-weight:800; font-size:12px;">${fb.user ? 'Cloud Sync' : 'This Device'}</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Account</div><div style="font-weight:800; font-size:12px;">${fb.user ? esc(fb.user.email || 'Signed In') : 'Signed out'}</div></div>
             <div class="kpi-box"><div class="kpi-lbl">Last Sync</div><div style="font-weight:800; font-size:12px;">${fb.lastSyncAt ? esc(fb.lastSyncAt.slice(11, 19) + 'Z') : 'Never'}</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Auto-Sync</div><div style="font-weight:800; font-size:12px;">${fb.user ? (fb.autoSync ? 'On' : 'Paused') : 'Off'}</div></div>
           </div>
 
           ${!fb.user ? `
-            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-              <button class="btn btn-primary" id="btn-open-auth-settings">Sign In / Create Account (Email &amp; Password)</button>
-              <a class="btn btn-ghost" href="https://console.firebase.google.com/project/lofi-2dc48/authentication/providers?utm_source=antigravity" target="_blank" rel="noopener noreferrer">Firebase Auth Console ↗</a>
-              <a class="btn btn-ghost" href="https://console.firebase.google.com/project/lofi-2dc48/firestore?utm_source=antigravity" target="_blank" rel="noopener noreferrer">Firestore Console ↗</a>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+              <button class="btn btn-primary" id="btn-open-auth-settings">Sign In / Create Account</button>
             </div>
           ` : `
-            <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
-              <button class="btn btn-sm btn-primary" id="fb-push">Push Save to Firestore</button>
-              <button class="btn btn-sm btn-sage" id="fb-pull">${remoteUpdatePending ? 'Pull New Cloud Save!' : 'Pull Save from Firestore'}</button>
+            <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+              <button class="btn btn-sm btn-primary" id="fb-push">Save to Cloud</button>
+              <button class="btn btn-sm btn-sage" id="fb-pull">${remoteUpdatePending ? 'Load New Cloud Save!' : 'Load Cloud Save'}</button>
               <label style="font-size:12px; font-weight:700; display:flex; align-items:center; gap:5px; cursor:pointer; margin-left:4px;">
                 <input type="checkbox" id="fb-autosync" ${fb.autoSync ? 'checked' : ''}> Auto-sync
               </label>
@@ -1464,23 +1491,9 @@ function renderSettingsView() {
             </div>
           `}
 
-          <div class="item-desc" style="line-height:1.55; margin-bottom:10px;">
-            <strong>One-time setup on <code>lofi-2dc48</code>:</strong>
-            1) Open <strong>Authentication → Get started → Sign-in method</strong> and enable <strong>Email/Password</strong>.
-            2) Open <strong>Firestore Database → Create database</strong> (keep default <code>(default)</code>) and publish the generated <code>firestore.rules</code> from this project.
-            3) Players can then create accounts or sign in on any device and keep their progress synced automatically!
+          <div class="item-desc" style="line-height:1.55;">
+            Progress always saves automatically on this device. Creating a free account with your email and password lets you sync your climb across phones, tablets, and computers.
           </div>
-
-          <details style="margin-top:6px;">
-            <summary style="cursor:pointer; font-size:11.5px; font-weight:800; color:var(--text-muted);">Advanced: Edit Firebase Web Config JSON</summary>
-            <div class="field" style="margin-top:8px;">
-              <textarea id="fb-config-input" rows="7" style="font-family:ui-monospace, monospace; font-size:11.5px;">${esc(cfgPreview)}</textarea>
-            </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button class="btn btn-sm btn-amber" id="fb-save-cfg">Save Config Override</button>
-              <button class="btn btn-sm btn-ghost" id="fb-reset-cfg">Reset to lofi-2dc48 Default</button>
-            </div>
-          </details>
         </div>
       `;
     })()}
@@ -2297,7 +2310,7 @@ document.addEventListener('change', (e) => {
     toast(`Day start set to ${String(state.dayStartHour).padStart(2,'0')}:00.`);
   } else if (e.target.id === 'fb-autosync') {
     firebaseCloud.setAutoSync(e.target.checked);
-    toast(e.target.checked ? 'Auto-sync to Firestore enabled!' : 'Auto-sync paused.');
+    toast(e.target.checked ? 'Cloud auto-sync enabled!' : 'Cloud auto-sync paused.');
   } else if (e.target.id === 'input-import-json') {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -2316,7 +2329,119 @@ document.addEventListener('change', (e) => {
   }
 });
 
-// Firebase Email/Password Auth & Firestore Sync helpers
+// Welcome Intro & How-to-Play Guide (shown before first start & via "?" button)
+function closeIntroScreen() {
+  const root = document.getElementById('intro-root');
+  if (!root || root.classList.contains('hidden')) return;
+  try {
+    window.localStorage.setItem(INTRO_SEEN_KEY, '1');
+  } catch {
+    // ignore
+  }
+  root.classList.add('closing');
+  setTimeout(() => {
+    root.classList.add('hidden');
+    root.classList.remove('closing');
+    root.innerHTML = '';
+  }, 180);
+}
+
+function openIntroScreen(isFirstVisit = false) {
+  const root = document.getElementById('intro-root');
+  if (!root) return;
+  root.classList.remove('hidden', 'closing');
+  root.innerHTML = `
+    <div class="intro-card">
+      <div class="intro-hero">
+        <div class="intro-hero-overlay"></div>
+        <div class="intro-hero-content">
+          <div class="intro-party-strip" aria-hidden="true">
+            <div class="roster-sprite sm intro-pip"></div>
+            <div class="roster-sprite sm intro-kael"></div>
+            <div class="intro-lofi-hero"></div>
+            <div class="roster-sprite sm intro-mina"></div>
+          </div>
+          <div class="intro-kicker">Alpine Pixel-Art RPG Habit Tracker</div>
+          <h2 id="intro-title" class="intro-title">LOFI'S SUMMIT</h2>
+          <p class="intro-lead">
+            Turn your real-life routines into a cozy mountain expedition with <strong>Lofi</strong> and companions <strong>Pip</strong>, <strong>Kael</strong>, and <strong>Mina</strong>.
+          </p>
+        </div>
+      </div>
+
+      <div class="intro-body">
+        <div class="intro-goal-banner">
+          <img class="px" src="assets/ui/star-xp.png" alt="">
+          <div>
+            <div class="intro-section-label">Your Goal</div>
+            <div class="intro-goal-text">
+              Build daily consistency to earn <strong>XP, Gold, Gems, and Altitude</strong>. Ascend 5 painted alpine regions from <strong>Pine Camp (1200m)</strong> &rarr; <strong>Frozen Lake</strong> &rarr; <strong>Ice Cave</strong> &rarr; <strong>Windy Ridge</strong> &rarr; <strong>Aurora Summit (4600m)</strong> while defeating quest bosses, unlocking 4 classes at Level 10, hatching pets, and evolving mounts!
+            </div>
+          </div>
+        </div>
+
+        <div class="intro-section-label" style="margin:12px 0 8px;">Game Mechanics</div>
+        <div class="intro-mech-grid">
+          <div class="intro-mech-card">
+            <img class="px" src="assets/ui/coin-gold.png" alt="">
+            <div>
+              <div class="intro-mech-title">Habits (+ / &minus;)</div>
+              <p>Track flexible routines anytime. Hit <strong>+</strong> for XP &amp; Gold; hitting <strong>&minus;</strong> deals HP damage so you stay accountable.</p>
+            </div>
+          </div>
+          <div class="intro-mech-card">
+            <img class="px" src="assets/ui/streak-flame.png" alt="">
+            <div>
+              <div class="intro-mech-title">Dailies &amp; Streaks</div>
+              <p>Finish scheduled tasks before <strong>New Day</strong> to grow streaks. Missed dailies cost HP and let quest bosses strike back.</p>
+            </div>
+          </div>
+          <div class="intro-mech-card">
+            <img class="px" src="assets/ui/chest-crate.png" alt="">
+            <div>
+              <div class="intro-mech-title">To-Dos &amp; Rewards</div>
+              <p>Check off one-time goals (with checklists for bonus XP &amp; MP), then spend Gold on custom rewards, gear, and Armoire loot.</p>
+            </div>
+          </div>
+          <div class="intro-mech-card">
+            <img class="px" src="assets/ui/heart.png" alt="">
+            <div>
+              <div class="intro-mech-title">Stats, Skills &amp; Inn</div>
+              <p>Manage <strong>HP, XP &amp; MP</strong>, trigger <strong>Combo Limit Breaks</strong>, unlock 4 classes at Lv. 10, or toggle <strong>Inn</strong> to pause damage while resting.</p>
+            </div>
+          </div>
+          <div class="intro-mech-card">
+            <img class="px" src="assets/ui/egg-aurora.png" alt="">
+            <div>
+              <div class="intro-mech-title">Pets, Mounts &amp; Quests</div>
+              <p>Hatch eggs with potions, feed pets until they evolve into mounts, battle bosses, and claim Daily Check-In &amp; Bounty rewards.</p>
+            </div>
+          </div>
+          <div class="intro-mech-card">
+            <img class="px" src="assets/ui/shield-inn.png" alt="">
+            <div>
+              <div class="intro-mech-title">Local &amp; Cloud Save</div>
+              <p>Saves automatically on this device. Optionally create a free <strong>Email &amp; Password</strong> account to sync progress across devices.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="intro-footer">
+        <span class="intro-tip">Tip: Reopen this guide anytime with the <strong>?</strong> button in the top bar.</span>
+        <button class="btn btn-primary intro-cta" id="btn-start-adventure">${isFirstVisit ? 'Start Adventure ▸' : 'Back to Game ▸'}</button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('btn-start-adventure')?.addEventListener('click', () => {
+    sound.blip();
+    closeIntroScreen();
+  });
+  setTimeout(() => document.getElementById('btn-start-adventure')?.focus(), 20);
+}
+
+// Cloud Save & Account Sync helpers
 function applyCloudState(nextState, updatedMs = Date.now()) {
   state = nextState;
   ensureRetentionState(state);
@@ -2352,7 +2477,7 @@ function openSyncConflictModal(remoteResult) {
       <button class="btn btn-sm btn-ghost" data-action="close-modal" aria-label="Close">✕</button>
     </div>
     <p class="item-desc" style="margin-bottom:12px;">
-      Both this browser and your Firestore cloud save have progress. Pick which version should be your active save:
+      Both this device and your cloud save have progress. Pick which version should be your active save:
     </p>
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px;">
       <div style="padding:10px; border-radius:8px; border:1.5px solid var(--border); background:var(--bg-surface-2);">
@@ -2375,7 +2500,7 @@ function openSyncConflictModal(remoteResult) {
       </div>
     </div>
     <div class="modal-actions" style="justify-content:flex-end;">
-      <button class="btn btn-primary" id="sync-keep-local">Keep Local &amp; Push</button>
+      <button class="btn btn-primary" id="sync-keep-local">Keep Local &amp; Sync</button>
       <button class="btn btn-sage" id="sync-load-cloud">Load Cloud Save</button>
     </div>
   `);
@@ -2383,21 +2508,21 @@ function openSyncConflictModal(remoteResult) {
   document.getElementById('sync-load-cloud')?.addEventListener('click', () => {
     applyCloudState(remote, remoteResult.updatedMs);
     closeModal();
-    toast('Loaded your cloud save from Firestore!', 'sage');
+    toast('Loaded your cloud save!', 'sage');
   });
   document.getElementById('sync-keep-local')?.addEventListener('click', async () => {
     const btn = document.getElementById('sync-keep-local');
-    if (btn) { btn.disabled = true; btn.textContent = 'Pushing...'; }
+    if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
     try {
       await firebaseCloud.pushSave(state);
       remoteUpdatePending = false;
       closeModal();
       renderTopbar();
       if (state.ui.tab === 'settings') renderMain();
-      toast('Kept local progress and updated Firestore!', 'sage', 'assets/ui/star-xp.png');
+      toast('Kept local progress and updated your cloud save!', 'sage', 'assets/ui/star-xp.png');
     } catch {
-      if (btn) { btn.disabled = false; btn.textContent = 'Keep Local & Push'; }
-      toast('Cloud push failed — check error notice in Settings.', 'danger');
+      if (btn) { btn.disabled = false; btn.textContent = 'Keep Local & Sync'; }
+      toast('Cloud save failed — check Settings for details.', 'danger');
     }
   });
 }
@@ -2411,50 +2536,50 @@ function openAuthModal(initialMode = 'signin') {
         <button class="btn btn-sm btn-ghost" data-action="close-modal" aria-label="Close">✕</button>
       </div>
       <div class="kpi-strip" style="margin-bottom:12px;">
-        <div class="kpi-box"><div class="kpi-lbl">Signed In As</div><div style="font-weight:800; font-size:12px; word-break:break-all;">${esc(fb.user.email || fb.user.uid)}</div></div>
-        <div class="kpi-box"><div class="kpi-lbl">Project</div><div style="font-weight:800; font-size:12px;">${esc(fb.projectId || 'lofi-2dc48')}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">Signed In As</div><div style="font-weight:800; font-size:12px; word-break:break-all;">${esc(fb.user.email || 'Account')}</div></div>
+        <div class="kpi-box"><div class="kpi-lbl">Auto-Sync</div><div style="font-weight:800; font-size:12px;">${fb.autoSync ? 'On' : 'Paused'}</div></div>
         <div class="kpi-box"><div class="kpi-lbl">Last Sync</div><div style="font-weight:800; font-size:12px;">${fb.lastSyncAt ? esc(fb.lastSyncAt.slice(11, 19) + 'Z') : 'Pending'}</div></div>
         <div class="kpi-box"><div class="kpi-lbl">Email Verified</div><div style="font-weight:800; font-size:12px;">${fb.user.emailVerified ? 'Yes ✓' : 'Not yet'}</div></div>
       </div>
       ${remoteUpdatePending ? `
         <div style="background:rgba(104,193,129,0.14); border:1.5px solid var(--sage); border-radius:6px; padding:8px 10px; font-size:11.5px; margin-bottom:12px;">
-          A newer save is available in Firestore! Click <strong>Pull Cloud Save</strong> to load it.
+          A newer cloud save is available! Click <strong>Load Cloud Save</strong> to update this device.
         </div>
       ` : ''}
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-        <button class="btn btn-sm btn-primary" id="modal-fb-push">Push Save Now</button>
-        <button class="btn btn-sm btn-sage" id="modal-fb-pull">${remoteUpdatePending ? 'Pull New Cloud Save!' : 'Pull Cloud Save'}</button>
+        <button class="btn btn-sm btn-primary" id="modal-fb-push">Save to Cloud</button>
+        <button class="btn btn-sm btn-sage" id="modal-fb-pull">${remoteUpdatePending ? 'Load New Cloud Save!' : 'Load Cloud Save'}</button>
         <button class="btn btn-sm btn-ghost" id="modal-fb-settings">Open Settings</button>
       </div>
       <div class="modal-actions" style="justify-content:space-between;">
-        <span style="font-size:11px; color:var(--text-muted);">Auto-sync is ${fb.autoSync ? 'ON' : 'PAUSED'}</span>
+        <span style="font-size:11px; color:var(--text-muted);">Cloud sync is ${fb.autoSync ? 'ON' : 'PAUSED'}</span>
         <button class="btn btn-sm btn-danger" id="modal-fb-signout">Sign Out</button>
       </div>
     `);
     document.getElementById('modal-fb-push')?.addEventListener('click', async () => {
       try {
-        const r = await firebaseCloud.pushSave(state);
+        await firebaseCloud.pushSave(state);
         remoteUpdatePending = false;
         closeModal();
         renderTopbar();
         if (state.ui.tab === 'settings') renderMain();
-        toast(`Saved to Firestore (${r.path})!`, 'sage', 'assets/ui/star-xp.png');
+        toast('Progress saved to the cloud!', 'sage', 'assets/ui/star-xp.png');
       } catch {
-        toast('Firestore write failed — check error notice in Settings.', 'danger');
+        toast('Cloud save failed — check Settings for details.', 'danger');
       }
     });
     document.getElementById('modal-fb-pull')?.addEventListener('click', async () => {
       try {
         const r = await firebaseCloud.pullSave();
         if (!r.ok && r.empty) {
-          toast('No cloud save found yet — click Push Save first!');
+          toast('No cloud save found yet — click Save to Cloud first!');
         } else if (r.ok && r.state) {
           applyCloudState(r.state, r.updatedMs);
           closeModal();
-          toast('Loaded latest save from Firestore!', 'sage');
+          toast('Loaded latest cloud save!', 'sage');
         }
       } catch {
-        toast('Firestore read failed — check error notice in Settings.', 'danger');
+        toast('Could not load cloud save — check Settings for details.', 'danger');
       }
     });
     document.getElementById('modal-fb-settings')?.addEventListener('click', () => {
@@ -2468,7 +2593,7 @@ function openAuthModal(initialMode = 'signin') {
       closeModal();
       renderTopbar();
       if (state.ui.tab === 'settings') renderMain();
-      toast('Signed out from Firebase.');
+      toast('Signed out of your cloud account.');
     });
     return;
   }
@@ -2486,7 +2611,7 @@ function openAuthModal(initialMode = 'signin') {
         <button type="button" class="btn btn-sm ${isSignup ? 'btn-primary' : 'btn-ghost'}" id="auth-tab-signup" style="flex:1;">Create Account</button>
       </div>
       <p class="item-desc" style="margin-bottom:10px;">
-        Sync your habits, pets, gear, and summit progress to Firebase (<strong>${esc(fb.projectId || 'lofi-2dc48')}</strong>). Passwords are handled securely by Firebase Authentication and never stored locally.
+        Sync your habits, pets, gear, and summit progress across devices. Your password is encrypted and never stored on this device.
       </p>
       <div id="auth-error" role="alert" style="${errMsg ? '' : 'display:none;'} background:rgba(224,94,94,0.14); border:1.5px solid var(--hp); border-radius:6px; padding:8px 10px; font-size:11.5px; margin-bottom:10px; word-break:break-word;">${esc(errMsg)}</div>
       <div id="auth-info" role="status" style="${infoMsg ? '' : 'display:none;'} background:rgba(104,193,129,0.14); border:1.5px solid var(--sage); border-radius:6px; padding:8px 10px; font-size:11.5px; margin-bottom:10px; word-break:break-word;">${esc(infoMsg)}</div>
@@ -2562,7 +2687,7 @@ function openAuthModal(initialMode = 'signin') {
         if (isSignup) {
           await firebaseCloud.signUpWithEmail(email, pass);
           closeModal();
-          toast('Account created! Syncing your save to Firestore...', 'sage');
+          toast('Account created! Syncing your save to the cloud...', 'sage');
         } else {
           await firebaseCloud.signInWithEmail(email, pass);
           closeModal();
@@ -2575,7 +2700,7 @@ function openAuthModal(initialMode = 'signin') {
           submitBtn.disabled = false;
           submitBtn.textContent = isSignup ? 'Create Account' : 'Sign In';
         }
-        showErr(err.message || 'Authentication failed.');
+        showErr(err.message || 'Sign-in failed. Please try again.');
       }
     });
     setTimeout(() => (emailEl?.value ? passEl : emailEl)?.focus(), 10);
@@ -2584,41 +2709,23 @@ function openAuthModal(initialMode = 'signin') {
   renderAuthContent();
 }
 
-// Topbar & Settings Firebase Auth / Firestore buttons
+// Topbar & Settings Guide + Cloud Save buttons
 document.addEventListener('click', async (e) => {
+  if (e.target.closest('#btn-open-guide') || e.target.closest('#btn-open-guide-settings')) {
+    openIntroScreen(false);
+    return;
+  }
   if (e.target.closest('#btn-open-auth') || e.target.closest('#btn-open-auth-settings')) {
     openAuthModal('signin');
     return;
   }
-  if (e.target.closest('#fb-save-cfg')) {
-    const raw = document.getElementById('fb-config-input')?.value?.trim();
-    if (!raw) return toast('Paste your Firebase Web Config JSON first.', 'danger');
-    try {
-      const ok = await firebaseCloud.init(raw);
-      toast(ok ? 'Firebase config override saved! Sign in with Email & Password to sync.' : 'Could not initialize Firebase SDK.', ok ? 'sage' : 'danger');
-      renderTopbar();
-      if (state.ui.tab === 'settings') renderMain();
-    } catch (err) {
-      toast(err.message || 'Invalid Firebase JSON config.', 'danger');
-      if (state.ui.tab === 'settings') renderMain();
-    }
-    return;
-  }
-  if (e.target.closest('#fb-reset-cfg')) {
-    await firebaseCloud.resetToDefaultConfig();
-    remoteUpdatePending = false;
-    toast('Reset Firebase config to lofi-2dc48 default.');
-    renderTopbar();
-    if (state.ui.tab === 'settings') renderMain();
-    return;
-  }
   if (e.target.closest('#fb-push')) {
     try {
-      const r = await firebaseCloud.pushSave(state);
+      await firebaseCloud.pushSave(state);
       remoteUpdatePending = false;
-      toast(`Saved to Firestore (${r.path})!`, 'sage', 'assets/ui/star-xp.png');
+      toast('Progress saved to the cloud!', 'sage', 'assets/ui/star-xp.png');
     } catch {
-      toast('Firestore write failed — check error notice in Settings.', 'danger');
+      toast('Cloud save failed — check Settings for details.', 'danger');
     }
     renderTopbar();
     if (state.ui.tab === 'settings') renderMain();
@@ -2628,13 +2735,13 @@ document.addEventListener('click', async (e) => {
     try {
       const r = await firebaseCloud.pullSave();
       if (!r.ok && r.empty) {
-        toast('No cloud save found yet — click Push Save first!');
+        toast('No cloud save found yet — click Save to Cloud first!');
       } else if (r.ok && r.state) {
         applyCloudState(r.state, r.updatedMs);
-        toast('Loaded latest save from Firestore!', 'sage');
+        toast('Loaded latest cloud save!', 'sage');
       }
     } catch {
-      toast('Firestore read failed — check error notice in Settings.', 'danger');
+      toast('Could not load cloud save — check Settings for details.', 'danger');
     }
     if (state.ui.tab === 'settings') renderMain();
     return;
@@ -2642,7 +2749,7 @@ document.addEventListener('click', async (e) => {
   if (e.target.closest('#fb-signout')) {
     await firebaseCloud.signOut();
     remoteUpdatePending = false;
-    toast('Signed out from Firebase.');
+    toast('Signed out of your cloud account.');
     renderTopbar();
     if (state.ui.tab === 'settings') renderMain();
     return;
@@ -2655,7 +2762,7 @@ firebaseCloud.onSignedIn = async () => {
     if (!r.ok && r.empty) {
       await firebaseCloud.pushSave(state);
       remoteUpdatePending = false;
-      toast('Cloud save initialized in Firestore!', 'sage', 'assets/ui/star-xp.png');
+      toast('Cloud save created for your account!', 'sage', 'assets/ui/star-xp.png');
       return;
     }
     if (r.ok && r.state) {
@@ -2685,17 +2792,28 @@ firebaseCloud.onChange = () => {
 
 firebaseCloud.onRemoteSave = () => {
   remoteUpdatePending = true;
-  toast('Newer cloud save available — click ☁ to pull.', 'sage');
+  toast('Newer cloud save available — click ☁ to load.', 'sage');
   renderTopbar();
   if (state.ui.tab === 'settings') renderMain();
 };
 
-// Keyboard Escape closes modal
+// Keyboard Escape closes modal or intro guide
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') closeModal();
+  if (e.key === 'Escape') {
+    const intro = document.getElementById('intro-root');
+    if (intro && !intro.classList.contains('hidden')) closeIntroScreen();
+    else closeModal();
+  }
 });
 
 // Boot!
 renderAll();
 checkAutoCron();
+try {
+  if (window.localStorage.getItem(INTRO_SEEN_KEY) !== '1') {
+    openIntroScreen(true);
+  }
+} catch {
+  openIntroScreen(true);
+}
 firebaseCloud.init().catch(() => {});

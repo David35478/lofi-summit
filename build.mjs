@@ -68,6 +68,7 @@ const html = `<!doctype html>
     <section id="hero-stage" class="hero-stage" aria-label="Hero status and battle stage"></section>
     <main id="main-view" class="main-view" aria-live="polite"></main>
   </div>
+  <div id="intro-root" class="intro-root hidden" role="dialog" aria-modal="true" aria-labelledby="intro-title"></div>
   <div id="modal-root" class="modal-root hidden" role="dialog" aria-modal="true"></div>
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
   <script>

@@ -42,8 +42,8 @@ function friendlyAuthError(err) {
     'auth/wrong-password': 'Incorrect password. Try again or click "Reset Password".',
     'auth/user-not-found': 'No account found with that email. Switch to "Create Account".',
     'auth/too-many-requests': 'Too many attempts. Wait a moment and try again.',
-    'auth/operation-not-allowed': 'Email/Password sign-in is not enabled yet in Firebase Console → Authentication → Sign-in method.',
-    'auth/configuration-not-found': 'Firebase Authentication has not been initialized yet in Firebase Console (lofi-2dc48 → Authentication → Get started → enable Email/Password).',
+    'auth/operation-not-allowed': 'Email/Password sign-in is currently unavailable. Please try again later.',
+    'auth/configuration-not-found': 'Cloud sign-in is currently unavailable. Please try again later.',
     'auth/network-request-failed': 'Network error — check your internet connection.',
   };
   return map[code] || (err?.message || String(err));
@@ -314,7 +314,7 @@ class FirebaseCloudManager {
       throw new Error('Password must be at least 6 characters.');
     }
     const ok = await this.init();
-    if (!ok) throw new Error('Could not initialize Firebase SDK (check internet connection).');
+    if (!ok) throw new Error('Could not connect to cloud save service (check your internet connection).');
     const { auth, au } = this.sdk;
     this.lastAuthError = null;
     try {
@@ -340,7 +340,7 @@ class FirebaseCloudManager {
       throw new Error('Enter both your email and password.');
     }
     const ok = await this.init();
-    if (!ok) throw new Error('Could not initialize Firebase SDK (check internet connection).');
+    if (!ok) throw new Error('Could not connect to cloud save service (check your internet connection).');
     const { auth, au } = this.sdk;
     this.lastAuthError = null;
     try {
@@ -363,7 +363,7 @@ class FirebaseCloudManager {
       throw new Error('Enter your email address first to reset your password.');
     }
     const ok = await this.init();
-    if (!ok) throw new Error('Could not initialize Firebase SDK.');
+    if (!ok) throw new Error('Could not connect to cloud save service.');
     const { auth, au } = this.sdk;
     try {
       await au.sendPasswordResetEmail(auth, cleanEmail);
@@ -430,7 +430,7 @@ class FirebaseCloudManager {
   buildSavePayload(state, uid) {
     const stateJson = JSON.stringify(state);
     if (stateJson.length > 250000) {
-      throw new Error(`Save payload too large for Firestore rule cap (${stateJson.length} > 250000 bytes).`);
+      throw new Error('Save data is too large to sync to the cloud right now.');
     }
     const { fs } = this.sdk;
     return {
@@ -448,10 +448,10 @@ class FirebaseCloudManager {
   async pushSave(state) {
     if (!this.sdk) {
       const ok = await this.init();
-      if (!ok) throw new Error('Firebase is not initialized yet.');
+      if (!ok) throw new Error('Cloud save service is not ready yet.');
     }
     const user = this.sdk.auth.currentUser;
-    if (!user) throw new Error('Sign in with email and password before saving to Firestore.');
+    if (!user) throw new Error('Sign in with email and password before saving to the cloud.');
     const path = `saves/${user.uid}`;
     const { db, fs } = this.sdk;
     this.status = 'syncing';
@@ -475,10 +475,10 @@ class FirebaseCloudManager {
   async pullSave() {
     if (!this.sdk) {
       const ok = await this.init();
-      if (!ok) throw new Error('Firebase is not initialized yet.');
+      if (!ok) throw new Error('Cloud save service is not ready yet.');
     }
     const user = this.sdk.auth.currentUser;
-    if (!user) throw new Error('Sign in with email and password before loading from Firestore.');
+    if (!user) throw new Error('Sign in with email and password before loading your cloud save.');
     const path = `saves/${user.uid}`;
     const { db, fs } = this.sdk;
     this.status = 'syncing';
